@@ -40,6 +40,7 @@ projects = {}
 
 def get_desktop_path():
     """获取桌面路径（兼容中文Windows）"""
+    """获取桌面路径（兼容中文Windows）"""
     try:
         import winreg
         key = winreg.OpenKey(winreg.HKEY_CURRENT_USER, r'Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders')

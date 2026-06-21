@@ -1,0 +1,7 @@
+.idea/
+build/
+dist/
+output/
+uploads/
+__pycache__/
+*.pyc

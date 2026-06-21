@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRD测试用例生成器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: { extend: { colors: { primary: '#6366f1', secondary: '#8b5cf6', accent: '#a78bfa' } } }
+        }
+    </script>
+    <style>
+        * { font-family: 'Inter', 'Microsoft YaHei', system-ui, sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a78bfa 100%); }
+        .upload-area { transition: all 0.3s ease; position: relative; overflow: hidden; }
+        .upload-area::before {
+            content: ''; position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(99,102,241,0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+        @keyframes shimmer { 0% { left: -100%; } 100% { left: 100%; } }
+        .upload-area:hover { border-color: #6366f1; background: rgba(99,102,241,0.05); }
+        .upload-animation { animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .fade-in { animation: fadeIn 0.6s ease-out; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+        .progress-bar {
+            background: linear-gradient(90deg, #6366f1, #8b5cf6, #a78bfa);
+            background-size: 200% 100%;
+            animation: progressShine 2s linear infinite;
+        }
+        @keyframes progressShine { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        .spinner { animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .priority-p0 { color: #ef4444; background: rgba(239,68,68,0.1); }
+        .priority-p1 { color: #f97316; background: rgba(249,115,22,0.1); }
+        .priority-p2 { color: #eab308; background: rgba(234,179,8,0.1); }
+        .priority-p3 { color: #22c55e; background: rgba(34,197,94,0.1); }
+        .toast { animation: toastIn 0.4s ease-out; }
+        @keyframes toastIn { from { opacity:0; transform:translateX(100px); } to { opacity:1; transform:translateX(0); } }
+        .toast-out { animation: toastOut 0.3s ease-in forwards; }
+        @keyframes toastOut { from { opacity:1; transform:translateX(0); } to { opacity:0; transform:translateX(100px); } }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 3px; }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(99,102,241,0.15); }
+        .tree-line { border-left: 2px dashed #c7d2fe; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <header class="gradient-bg text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white/20 p-2 rounded-lg"><i class="fa fa-bolt text-2xl"></i></div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold">PRD测试用例生成器</h1>
+                    <p class="text-xs text-white/70 hidden md:block">AI智能分析 · 全维度覆盖 · 一键生成</p>
+                </div>
+            </div>
+            <div class="hidden md:flex items-center space-x-2">
+                <span class="bg-white/20 px-3 py-1.5 rounded-full text-sm"><i class="fa fa-robot mr-1"></i> MiMo-v2.5-Pro</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- 上传区域 -->
+        <section class="mb-8 fade-in" id="uploadSection">
+            <div class="bg-white rounded-2xl shadow-md p-6 md:p-8">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                    <i class="fa fa-cloud-upload text-primary mr-3 text-2xl"></i>上传PRD文档
+                </h2>
+                <div id="uploadArea" class="upload-area border-2 border-dashed border-gray-300 rounded-xl p-8 md:p-12 text-center cursor-pointer"
+                     onclick="document.getElementById('fileInput').click()"
+                     ondragover="event.preventDefault(); this.classList.add('border-primary','bg-primary/5')"
+                     ondragleave="this.classList.remove('border-primary','bg-primary/5')"
+                     ondrop="handleDrop(event)">
+                    <div class="upload-animation inline-block bg-primary/10 p-5 rounded-full mb-5">
+                        <i class="fa fa-cloud-upload text-5xl text-primary"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-700 mb-2">拖拽文件到此处，或点击选择</h3>
+                    <p class="text-gray-500 mb-4">支持 .docx / .txt / .pdf 格式，最大 50MB</p>
+                    <button class="gradient-bg text-white px-8 py-3 rounded-lg font-medium hover:shadow-lg transition-all">
+                        <i class="fa fa-upload mr-2"></i>选择文件
+                    </button>
+                    <input type="file" id="fileInput" class="hidden" accept=".doc,.docx,.txt,.pdf" onchange="handleFileSelect(this.files)">
+                </div>
+
+                <div id="fileInfo" class="hidden mt-6 bg-gray-50 rounded-xl p-5 border border-gray-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center space-x-4">
+                            <div class="bg-primary/10 p-3 rounded-lg"><i class="fa fa-file-text-o text-primary text-2xl"></i></div>
+                            <div>
+                                <h4 class="font-semibold text-gray-800" id="fileName">-</h4>
+                                <p class="text-sm text-gray-500"><span id="fileType">-</span> · <span id="fileSize">-</span> · <span id="contentLength">-</span></p>
+                            </div>
+                        </div>
+                        <button onclick="clearFile()" class="text-gray-400 hover:text-red-500 transition-colors">
+                            <i class="fa fa-times-circle text-xl"></i>
+                        </button>
+                    </div>
+                    <div class="border-t border-gray-200 pt-4">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium text-gray-600"><i class="fa fa-eye mr-1"></i>文档预览</span>
+                            <button onclick="togglePreview()" class="text-sm text-primary hover:text-primary/80"><span id="previewBtnText">展开全部</span></button>
+                        </div>
+                        <div id="previewContent" class="bg-white rounded-lg p-4 text-sm text-gray-600 max-h-32 overflow-y-auto font-mono whitespace-pre-wrap border border-gray-200"></div>
+                    </div>
+                    <div class="mt-4 flex justify-end">
+                        <button onclick="startGenerate()" id="generateBtn" class="gradient-bg text-white px-8 py-3 rounded-lg font-medium hover:shadow-lg transition-all disabled:opacity-50">
+                            <i class="fa fa-rocket mr-2"></i>开始生成测试用例
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 结果展示区 -->
+        <section id="resultSection" class="hidden fade-in">
+            <!-- 统计卡片 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div><p class="text-sm text-gray-500">测试点</p><p class="text-2xl font-bold text-primary" id="statTP">0</p></div>
+                        <div class="bg-primary/10 p-3 rounded-lg"><i class="fa fa-bullseye text-primary text-xl"></i></div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div><p class="text-sm text-gray-500">测试用例</p><p class="text-2xl font-bold text-secondary" id="statTC">0</p></div>
+                        <div class="bg-secondary/10 p-3 rounded-lg"><i class="fa fa-clipboard text-secondary text-xl"></i></div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div><p class="text-sm text-gray-500">功能模块</p><p class="text-2xl font-bold text-accent" id="statModule">0</p></div>
+                        <div class="bg-accent/10 p-3 rounded-lg"><i class="fa fa-cubes text-accent text-xl"></i></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 桌面保存提示 -->
+            <div id="desktopInfo" class="hidden bg-green-50 border border-green-200 rounded-xl p-4 mb-6">
+                <div class="flex items-center space-x-2 text-green-700">
+                    <i class="fa fa-check-circle text-lg"></i>
+                    <span class="font-medium">文件已自动保存到桌面：</span>
+                </div>
+                <div id="desktopFiles" class="mt-2 text-sm text-green-600 space-y-1"></div>
+            </div>
+
+            <!-- 下载按钮 -->
+            <div class="bg-white rounded-xl shadow-sm p-5 border border-gray-100 mb-6 flex flex-wrap gap-3 justify-center">
+                <button onclick="downloadXMind()" class="px-6 py-3 bg-secondary text-white rounded-lg hover:bg-secondary/90 transition-colors font-medium">
+                    <i class="fa fa-map-o mr-2"></i>下载 XMind 测试点
+                </button>
+                <button onclick="downloadExcel()" class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium">
+                    <i class="fa fa-file-excel-o mr-2"></i>下载 Excel 用例
+                </button>
+                <button onclick="resetAll()" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium">
+                    <i class="fa fa-refresh mr-2"></i>重新生成
+                </button>
+            </div>
+
+            <!-- Tab 切换 -->
+            <div class="flex space-x-1 bg-gray-100 rounded-lg p-1 mb-6">
+                <button onclick="switchTab('tp')" id="tabTP" class="flex-1 py-2.5 px-4 rounded-md text-sm font-medium transition-all bg-white text-primary shadow-sm">
+                    <i class="fa fa-sitemap mr-2"></i>测试点
+                </button>
+                <button onclick="switchTab('tc')" id="tabTC" class="flex-1 py-2.5 px-4 rounded-md text-sm font-medium transition-all text-gray-600 hover:text-gray-800">
+                    <i class="fa fa-table mr-2"></i>测试用例
+                </button>
+            </div>
+
+            <div id="contentTP" class="bg-white rounded-xl shadow-sm p-5 border border-gray-100 max-h-[600px] overflow-y-auto">
+                <div id="testPointsTree"></div>
+            </div>
+
+            <div id="contentTC" class="hidden bg-white rounded-xl shadow-sm p-5 border border-gray-100 max-h-[600px] overflow-y-auto">
+                <div id="testCasesTable" class="overflow-x-auto"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 加载动画 - 真实进度 -->
+    <div id="loadingModal" class="fixed inset-0 bg-black/60 z-50 hidden">
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl p-8 text-center min-w-[400px]">
+            <div class="relative w-20 h-20 mx-auto mb-5">
+                <div class="absolute inset-0 border-4 border-primary/20 rounded-full"></div>
+                <div class="absolute inset-0 border-4 border-transparent border-t-primary rounded-full spinner"></div>
+                <div class="absolute inset-2 bg-primary/10 rounded-full flex items-center justify-center">
+                    <i class="fa fa-robot text-primary text-2xl"></i>
+                </div>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">AI 正在分析文档</h3>
+            <p class="text-gray-500 mb-5" id="loadingText">准备中...</p>
+            <div class="bg-gray-200 rounded-full h-3 mb-3 overflow-hidden">
+                <div id="progressBar" class="progress-bar h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <p class="text-sm text-gray-400" id="progressText">0%</p>
+            <div class="mt-4 flex justify-center space-x-4 text-xs text-gray-400">
+                <span id="step1"><i class="fa fa-circle-o mr-1"></i>解析文档</span>
+                <span id="step2"><i class="fa fa-circle-o mr-1"></i>生成测试点</span>
+                <span id="step3"><i class="fa fa-circle-o mr-1"></i>生成用例</span>
+                <span id="step4"><i class="fa fa-circle-o mr-1"></i>导出文件</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="fixed top-20 right-4 z-[60] space-y-3"></div>
+
+    <script>
+        const state = { projectId: null, projectName: '', testPoints: [], testCases: [], eventSource: null };
+
+        function showToast(msg, type='info') {
+            const c = document.getElementById('toastContainer');
+            const icons = {success:'check-circle',error:'times-circle',warning:'exclamation-circle',info:'info-circle'};
+            const colors = {success:'bg-green-500',error:'bg-red-500',warning:'bg-yellow-500',info:'bg-primary'};
+            const t = document.createElement('div');
+            t.className = `toast flex items-center space-x-3 ${colors[type]} text-white px-5 py-3 rounded-lg shadow-lg min-w-[280px]`;
+            t.innerHTML = `<i class="fa fa-${icons[type]}"></i><span>${msg}</span>`;
+            c.appendChild(t);
+            setTimeout(() => { t.classList.add('toast-out'); setTimeout(() => t.remove(), 3500); }, 4000);
+        }
+
+        function escapeHtml(t) { if(!t)return''; const d=document.createElement('div'); d.textContent=t; return d.innerHTML; }
+
+        function handleDrop(e) { e.preventDefault(); e.currentTarget.classList.remove('border-primary','bg-primary/5'); if(e.dataTransfer.files.length) handleFileSelect(e.dataTransfer.files); }
+        function handleFileSelect(files) {
+            if(!files.length) return;
+            const f = files[0], ext = f.name.split('.').pop().toLowerCase();
+            if(!['docx','txt','pdf'].includes(ext)) { showToast('不支持的格式，请上传 docx/txt/pdf','error'); return; }
+            if(f.size > 50*1024*1024) { showToast('文件超过 50MB','error'); return; }
+            uploadFile(f);
+        }
+
+        async function uploadFile(file) {
+            showToast('正在上传...','info');
+            const fd = new FormData(); fd.append('file', file);
+            try {
+                const r = await fetch('/api/upload', {method:'POST', body:fd});
+                const d = await r.json();
+                if(d.success) {
+                    state.projectId = d.project_id;
+                    state.projectName = d.project_name;
+                    document.getElementById('fileName').textContent = d.file_info.filename;
+                    document.getElementById('fileType').textContent = '.'+d.file_info.file_type;
+                    document.getElementById('fileSize').textContent = d.file_info.file_size_str;
+                    document.getElementById('contentLength').textContent = d.file_info.content_length+' 字符';
+                    document.getElementById('previewContent').textContent = d.preview;
+                    document.getElementById('uploadArea').classList.add('hidden');
+                    document.getElementById('fileInfo').classList.remove('hidden');
+                    showToast('上传成功！','success');
+                } else { showToast(d.error||'上传失败','error'); }
+            } catch(e) { showToast('网络错误','error'); }
+        }
+
+        function clearFile() {
+            state.projectId = null;
+            if(state.eventSource) { state.eventSource.close(); state.eventSource = null; }
+            document.getElementById('fileInput').value = '';
+            document.getElementById('uploadArea').classList.remove('hidden');
+            document.getElementById('fileInfo').classList.add('hidden');
+        }
+
+        function togglePreview() {
+            const p = document.getElementById('previewContent'), b = document.getElementById('previewBtnText');
+            p.classList.toggle('max-h-32'); p.classList.toggle('max-h-96');
+            b.textContent = p.classList.contains('max-h-32') ? '展开全部' : '收起';
+        }
+
+        // SSE 真实进度生成
+        function startGenerate() {
+            if(!state.projectId) { showToast('请先上传文件','warning'); return; }
+
+            document.getElementById('loadingModal').classList.remove('hidden');
+            document.getElementById('generateBtn').disabled = true;
+            updateProgress(0, '准备中...');
+
+            // 重置步骤状态
+            ['step1','step2','step3','step4'].forEach(id => {
+                const el = document.getElementById(id);
+                el.className = '';
+                el.innerHTML = '<i class="fa fa-circle-o mr-1"></i>' + el.textContent.replace(/^[^一-龥]*/, '');
+            });
+
+            // 使用 SSE 接收真实进度
+            const evtSource = new EventSource(`/api/generate?project_id=${state.projectId}`);
+            state.eventSource = evtSource;
+
+            // 注意：EventSource 只支持 GET，我们需要用 fetch + ReadableStream 替代
+            // 改用 fetch streaming
+            fetchGenerate();
+        }
+
+        async function fetchGenerate() {
+            try {
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ project_id: state.projectId })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop() || '';
+
+                    let eventType = '';
+                    for (const line of lines) {
+                        if (line.startsWith('event: ')) {
+                            eventType = line.substring(7).trim();
+                        } else if (line.startsWith('data: ')) {
+                            const jsonStr = line.substring(6);
+                            try {
+                                const data = JSON.parse(jsonStr);
+                                handleSSEEvent(eventType, data);
+                            } catch(e) { /* ignore parse errors */ }
+                        }
+                    }
+                }
+            } catch(e) {
+                document.getElementById('loadingModal').classList.add('hidden');
+                showToast('生成失败: ' + e.message, 'error');
+            } finally {
+                document.getElementById('generateBtn').disabled = false;
+            }
+        }
+
+        function handleSSEEvent(type, data) {
+            if (type === 'progress') {
+                updateProgress(data.percent, data.message);
+                updateStepUI(data.step, data.message);
+            } else if (type === 'complete') {
+                updateProgress(100, '生成完成！');
+                setTimeout(() => {
+                    document.getElementById('loadingModal').classList.add('hidden');
+                    // 重新获取完整数据
+                    loadResults(data);
+                }, 500);
+            } else if (type === 'error') {
+                document.getElementById('loadingModal').classList.add('hidden');
+                showToast('生成失败: ' + data.error, 'error');
+            }
+        }
+
+        function updateProgress(percent, message) {
+            document.getElementById('progressBar').style.width = percent + '%';
+            document.getElementById('progressText').textContent = Math.round(percent) + '%';
+            if (message) document.getElementById('loadingText').textContent = message;
+        }
+
+        function updateStepUI(step, message) {
+            const stepMap = {
+                'parsing': { idx: 0, text: '解析文档' },
+                'test_points': { idx: 1, text: '生成测试点' },
+                'test_points_done': { idx: 1, text: '生成测试点', done: true },
+                'test_cases': { idx: 2, text: '生成用例' },
+                'test_cases_batch': { idx: 2, text: '生成用例' },
+                'test_cases_done': { idx: 2, text: '生成用例', done: true },
+                'files': { idx: 3, text: '导出文件' },
+                'done': { idx: 3, text: '导出文件', done: true }
+            };
+
+            const info = stepMap[step];
+            if (!info) return;
+
+            const ids = ['step1', 'step2', 'step3', 'step4'];
+            const texts = ['解析文档', '生成测试点', '生成用例', '导出文件'];
+
+            ids.forEach((id, i) => {
+                const el = document.getElementById(id);
+                if (i < info.idx) {
+                    el.innerHTML = `<i class="fa fa-check-circle mr-1 text-green-500"></i>${texts[i]}`;
+                    el.classList.add('text-green-600');
+                } else if (i === info.idx) {
+                    if (info.done) {
+                        el.innerHTML = `<i class="fa fa-check-circle mr-1 text-green-500"></i>${texts[i]}`;
+                        el.classList.add('text-green-600');
+                    } else {
+                        el.innerHTML = `<i class="fa fa-spinner fa-spin mr-1 text-primary"></i>${texts[i]}`;
+                        el.classList.add('text-primary', 'font-medium');
+                    }
+                }
+            });
+        }
+
+        async function loadResults(summary) {
+            // 用 summary 中的数据展示结果
+            document.getElementById('resultSection').classList.remove('hidden');
+            document.getElementById('statTP').textContent = summary.tp_count;
+            document.getElementById('statTC').textContent = summary.tc_count;
+            document.getElementById('statModule').textContent = summary.modules.length;
+
+            // 显示桌面保存信息
+            if (summary.desktop_xmind || summary.desktop_excel) {
+                const desktopInfo = document.getElementById('desktopInfo');
+                desktopInfo.classList.remove('hidden');
+                let filesHtml = '';
+                if (summary.desktop_xmind) filesHtml += `<div><i class="fa fa-file-o mr-1"></i>${escapeHtml(summary.desktop_xmind)}</div>`;
+                if (summary.desktop_excel) filesHtml += `<div><i class="fa fa-file-excel-o mr-1"></i>${escapeHtml(summary.desktop_excel)}</div>`;
+                document.getElementById('desktopFiles').innerHTML = filesHtml;
+            }
+
+            // 通过 API 获取详细数据用于展示
+            try {
+                const r = await fetch('/api/generate/details', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ project_id: summary.project_id || state.projectId })
+                });
+                const d = await r.json();
+                if (d.success) {
+                    state.testPoints = d.test_points || [];
+                    state.testCases = d.test_cases || [];
+                    renderTestPoints(state.testPoints);
+                    renderTestCases(state.testCases);
+                }
+            } catch(e) {
+                // 如果获取详情失败，不影响主流程
+                console.warn('获取详情失败:', e);
+            }
+
+            switchTab('tp');
+            document.getElementById('resultSection').scrollIntoView({behavior:'smooth'});
+            showToast(`生成成功！${summary.tp_count} 测试点，${summary.tc_count} 用例`, 'success');
+        }
+
+        function renderTestPoints(points) {
+            const modules = {};
+            points.forEach(tp => { const m=tp.module||'未分类'; if(!modules[m])modules[m]=[]; modules[m].push(tp); });
+
+            let html = '';
+            Object.entries(modules).forEach(([name, pts]) => {
+                html += `<div class="mb-4">
+                    <div class="flex items-center space-x-2 mb-2 cursor-pointer hover:text-primary" onclick="this.parentElement.querySelector('.pts').classList.toggle('hidden')">
+                        <i class="fa fa-chevron-right text-xs"></i>
+                        <i class="fa fa-cube text-primary"></i>
+                        <span class="font-semibold text-gray-800">${escapeHtml(name)}</span>
+                        <span class="bg-gray-200 text-gray-600 text-xs px-2 py-0.5 rounded-full">${pts.length}</span>
+                    </div><div class="pts ml-6 tree-line pl-4">`;
+                pts.forEach(tp => {
+                    const pc = 'priority-'+(tp.priority||'P2').toLowerCase();
+                    html += `<div class="flex items-start space-x-3 py-2 hover:bg-gray-100 rounded px-2">
+                        <span class="bg-primary/10 text-primary text-xs font-mono font-bold px-2 py-1 rounded">${escapeHtml(tp.point_id)}</span>
+                        <span class="flex-1 text-sm text-gray-700">${escapeHtml(tp.description)}</span>
+                        <span class="${pc} text-xs font-bold px-2 py-1 rounded">${escapeHtml(tp.priority)}</span>
+                        <span class="text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded">${escapeHtml(tp.category)}</span>
+                    </div>`;
+                });
+                html += '</div></div>';
+            });
+            document.getElementById('testPointsTree').innerHTML = html||'<p class="text-gray-400 text-center py-8">暂无测试点</p>';
+        }
+
+        function renderTestCases(cases) {
+            let html = `<table class="w-full text-sm"><thead class="bg-gray-100 sticky top-0 z-10"><tr>
+                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 sticky left-0 bg-gray-100 z-20">用例ID</th>
+                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 sticky left-[120px] bg-gray-100 z-20">用例名称</th>
+                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">预置条件</th>
+                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">测试数据</th>
+                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">操作步骤</th>
+                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">预期结果</th>
+                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">优先级</th>
+                <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">模块/功能点</th>
+            </tr></thead><tbody class="divide-y divide-gray-200">`;
+            cases.forEach(tc => {
+                const steps = (tc.steps||[]).map((s,i)=>`<div class="text-xs">${i+1}. ${escapeHtml(s)}</div>`).join('');
+                const pc = 'priority-'+(tc.priority||'P2').toLowerCase();
+                html += `<tr class="hover:bg-gray-50">
+                    <td class="px-3 py-2 font-mono text-primary text-xs font-bold whitespace-nowrap sticky left-0 bg-white z-10">${escapeHtml(tc.case_id)}</td>
+                    <td class="px-3 py-2 text-xs font-medium sticky left-[120px] bg-white z-10 min-w-[150px]">${escapeHtml(tc.case_name||tc.title||'')}</td>
+                    <td class="px-3 py-2 text-xs">${escapeHtml(tc.precondition||'')}</td>
+                    <td class="px-3 py-2 text-xs">${escapeHtml(tc.test_data||'')}</td>
+                    <td class="px-3 py-2">${steps}</td>
+                    <td class="px-3 py-2 text-xs">${escapeHtml(tc.expected_result||'')}</td>
+                    <td class="px-3 py-2"><span class="${pc} text-xs font-bold px-2 py-0.5 rounded">${escapeHtml(tc.priority||'')}</span></td>
+                    <td class="px-3 py-2 text-xs">${escapeHtml(tc.module||'')}</td>
+                </tr>`;
+            });
+            html += '</tbody></table>';
+            document.getElementById('testCasesTable').innerHTML = html||'<p class="text-gray-400 text-center py-8">暂无用例</p>';
+        }
+
+        function switchTab(tab) {
+            ['tp','tc'].forEach(t => {
+                document.getElementById('tab'+t.toUpperCase()).className = t===tab
+                    ? 'flex-1 py-2.5 px-4 rounded-md text-sm font-medium transition-all bg-white text-primary shadow-sm'
+                    : 'flex-1 py-2.5 px-4 rounded-md text-sm font-medium transition-all text-gray-600 hover:text-gray-800';
+                document.getElementById('content'+t.toUpperCase()).classList.toggle('hidden', t!==tab);
+            });
+        }
+
+        function downloadXMind() { if(state.projectId) { window.open('/api/download/xmind/'+state.projectId,'_blank'); showToast('XMind 下载中...','success'); } }
+        function downloadExcel() { if(state.projectId) { window.open('/api/download/excel/'+state.projectId,'_blank'); showToast('Excel 下载中...','success'); } }
+        function resetAll() { clearFile(); document.getElementById('resultSection').classList.add('hidden'); document.getElementById('desktopInfo').classList.add('hidden'); state.testPoints=[]; state.testCases=[]; }
+    </script>
+</body>
+</html>
